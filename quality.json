@@ -94,7 +94,18 @@
         "tests/test_feedback.py::FeedbackAndRetryTests.test_feedback_attribution_survives_new_release",
         "tests/test_feedback.py::FeedbackAndRetryTests.test_retry_key_cannot_be_used_for_different_content",
         "tests/test_feedback.py::FeedbackAndRetryTests.test_concurrent_identical_retries_share_response_and_one_audit_event",
-        "tests/test_feedback.py::FeedbackAndRetryTests.test_concurrent_publish_only_one_wins_expected_generation"
+        "tests/test_feedback.py::FeedbackAndRetryTests.test_concurrent_publish_only_one_wins_expected_generation",
+        "tests/test_receipts.py::ReissueReceiptTests.test_same_team_same_number_same_scope_reuses_slip",
+        "tests/test_receipts.py::ReissueReceiptTests.test_another_team_same_number_is_a_separate_survey",
+        "tests/test_receipts.py::ReissueReceiptTests.test_new_number_same_scope_is_a_separate_survey",
+        "tests/test_receipts.py::ReissueReceiptTests.test_reused_number_for_different_scope_is_refused",
+        "tests/test_receipts.py::ReissueReceiptTests.test_unkeyed_observed_search_is_always_a_new_survey",
+        "tests/test_receipts.py::ReissueReceiptTests.test_reissue_follows_live_release_but_keeps_first_slip",
+        "tests/test_receipts.py::ReissueReceiptTests.test_reissue_after_withdrawal_returns_no_map_echo",
+        "tests/test_receipts.py::ReissueReceiptTests.test_leader_one_map_receipt_states_name_and_covered_area",
+        "tests/test_receipts.py::ReissueReceiptTests.test_four_radios_reissue_concurrently_within_budget",
+        "tests/test_receipts.py::ReissueReceiptTests.test_four_new_slips_are_four_surveys",
+        "tests/test_receipts.py::ReissueReceiptTests.test_concurrent_first_submission_of_one_number_yields_one_slip"
       ]
     },
     {
@@ -120,7 +131,8 @@
         "tests/test_domain.py::DomainTests.test_noncontiguous_edition",
         "tests/test_domain.py::DomainTests.test_peer_edition_fence",
         "tests/test_domain.py::DomainTests.test_withdrawal_tombstone_yields_no_coverage",
-        "tests/test_domain.py::DomainTests.test_malformed_geometry_is_counted_and_ignored"
+        "tests/test_domain.py::DomainTests.test_malformed_geometry_is_counted_and_ignored",
+        "tests/test_domain.py::DomainTests.test_east_leader_handoff_reports_covered_and_remaining_area"
       ]
     }
   ],
@@ -158,8 +170,20 @@
       "test": "tests/test_policy.py::PolicyTests.test_workflow_cannot_accidentally_promote_a_pending_draft"
     },
     {
-      "risk": "游标翻页期间的新变化打乱当前批次复核",
-      "test": "tests/test_deltas.py::DeltaTests.test_page_bounds_do_not_move_with_new_writes"
+      "risk": "同一队用原调查单号重发被当作新调查，调查单数与空查比例虚增",
+      "test": "tests/test_receipts.py::ReissueReceiptTests.test_same_team_same_number_same_scope_reuses_slip"
+    },
+    {
+      "risk": "补领沿用过时版次，交付队员的图不是补领时生效的图",
+      "test": "tests/test_receipts.py::ReissueReceiptTests.test_reissue_follows_live_release_but_keeps_first_slip"
+    },
+    {
+      "risk": "四台电台同时补领超出整批时限",
+      "test": "tests/test_receipts.py::ReissueReceiptTests.test_four_radios_reissue_concurrently_within_budget"
+    },
+    {
+      "risk": "队内同号同范围重试以外，别队同号或本队新号被误并成一次调查",
+      "test": "tests/test_receipts.py::ReissueReceiptTests.test_another_team_same_number_is_a_separate_survey"
     }
   ]
 }

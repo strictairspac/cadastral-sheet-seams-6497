@@ -88,3 +88,21 @@ class DomainTests(TestCase):
         result = self.result(query, [*RECORDS, malformed])
         self.assertEqual(result['malformed_sheets'], 1)
         self.assertEqual(result['items'][0]['id'], 'CS-28')
+
+    def test_east_leader_handoff_reports_covered_and_remaining_area(self):
+        # 6000 m2 request; the detailed base sheet covers all of it and carries
+        # the northern exit, while the smaller sheet covers only 2400 m2.
+        full = {'id': 'EAST-BASE', 'edition': 2, 'bounds': [0, 0, 100, 100],
+                'seams': {}, 'public': True}
+        part = {'id': 'EAST-NEWSTAKE', 'edition': 3, 'bounds': [0, 0, 40, 60],
+                'seams': {}, 'public': True}
+        query = {'bounds': [0, 0, 100, 60]}
+        result = self.result(query, [full, part])
+        by_id = {item['id']: item for item in result['items']}
+        self.assertEqual(by_id['EAST-BASE']['covered_square_metres'], 6000)
+        self.assertEqual(by_id['EAST-BASE']['uncovered_square_metres'], 0)
+        self.assertEqual(by_id['EAST-NEWSTAKE']['covered_square_metres'], 2400)
+        self.assertEqual(by_id['EAST-NEWSTAKE']['uncovered_square_metres'], 3600)
+        self.assertEqual(result['requested_square_metres'], 6000)
+        # Full coverage ranks first, so the delivery receipt leads with it.
+        self.assertEqual(result['items'][0]['id'], 'EAST-BASE')

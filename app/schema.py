@@ -1,4 +1,4 @@
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -68,6 +68,15 @@ CREATE TABLE IF NOT EXISTS impressions (
     generation INTEGER NOT NULL,
     ids TEXT NOT NULL,
     created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS receipts (
+    actor TEXT NOT NULL,
+    key TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    impression TEXT NOT NULL REFERENCES impressions(id),
+    generation INTEGER NOT NULL,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (actor, key)
 );
 CREATE TABLE IF NOT EXISTS responses (
     impression TEXT NOT NULL REFERENCES impressions(id) ON DELETE CASCADE,

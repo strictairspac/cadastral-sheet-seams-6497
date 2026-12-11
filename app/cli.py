@@ -54,7 +54,7 @@ def command_handler(args, service, actor):
         return service.measurements(actor, args.generation)
     body = input_file(args.input)
     if command == "search":
-        return service.search(actor, body, args.observe)
+        return service.search(actor, body, args.observe, args.key)
     if command == "preview":
         return service.preview(actor, body)
     if command == "feedback":

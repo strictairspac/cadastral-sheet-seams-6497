@@ -73,6 +73,22 @@ class HttpTests(CatalogCase):
         status, _, _ = self.request("GET", "/v1/audit?after=1&after=2", PUBLISH_TOKEN)
         self.assertEqual(status, 400)
 
+    def test_http_reissue_reuses_receipt_and_keeps_slip_count(self):
+        empty = {"bounds": [900, 900, 950, 950]}
+        head = {"Idempotency-Key": "SLIP-9"}
+        first = self.request("POST", "/v1/search", VIEW_TOKEN, {"query": empty, "observe": True}, head)[2]
+        again = self.request("POST", "/v1/search", VIEW_TOKEN, {"query": empty, "observe": True}, head)[2]
+        self.assertEqual(first["impression_id"], again["impression_id"])
+        with self.catalog.store.transaction() as db:
+            count = db.execute("SELECT COUNT(*) FROM impressions").fetchone()[0]
+        self.assertEqual(count, 1)
+        other = self.request("POST", "/v1/search", EDIT_TOKEN, {"query": empty, "observe": True}, head)
+        self.assertEqual(other[0], 200)
+        self.assertNotEqual(other[2]["impression_id"], first["impression_id"])
+        clash = self.request("POST", "/v1/search", VIEW_TOKEN,
+                             {"query": {"bounds": [420, 1, 499, 80]}, "observe": True}, head)
+        self.assertEqual(clash[0], 409)
+
 
 class CliTests(CatalogCase):
     def run_cli(self, *args, input_json=None):
@@ -97,3 +113,16 @@ class CliTests(CatalogCase):
         denied = self.run_cli("--role", "viewer", "audit")
         self.assertEqual(denied.returncode, 2)
         self.assertIn("error", json.loads(denied.stderr))
+
+    def test_cli_reissue_keeps_one_slip(self):
+        self.seed()
+        query, _ = nonempty_example()
+        first = self.run_cli("--role", "viewer", "--actor", VIEWER.name, "search", "-",
+                             "--observe", "--key", "SLIP-CLI", input_json=query)
+        again = self.run_cli("--role", "viewer", "--actor", VIEWER.name, "search", "-",
+                             "--observe", "--key", "SLIP-CLI", input_json=query)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(json.loads(first.stdout)["impression_id"],
+                         json.loads(again.stdout)["impression_id"])
+        measured = json.loads(self.run_cli("--role", "publisher", "measurements", "1").stdout)
+        self.assertEqual(measured["impressions"], 1)

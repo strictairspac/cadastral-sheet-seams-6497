@@ -2,8 +2,8 @@ from app import deltas, feedback, inventory, journal, observability, policies, r
 from app.access import Actor
 from app.db import Store
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
-from app.errors import BusinessError
-from app.jsoncodec import integer, object_value
+from app.errors import BusinessError, Conflict
+from app.jsoncodec import digest, integer, object_value, text
 import platform
 from app.mutations import operate
 from app.search import live_search
@@ -41,15 +41,29 @@ class CatalogService:
             return {"current": releases.active(db), "policies": policies.inventory(db),
                     "releases": releases.all_releases(db), "input_high_water": inventory.change_number(db)}
 
-    def search(self, actor, query, observe=False):
+    def search(self, actor, query, observe=False, key=None):
         actor.require("search")
         if type(observe) is not bool:
             raise BusinessError("observe must be boolean")
-        with self.store.transaction(write=observe) as db:
-            result = live_search(db, query, actor)
-            if observe:
-                result["impression_id"] = feedback.expose(db, actor.name, result["generation"], result)
-            return result
+        if not observe:
+            with self.store.transaction() as db:
+                return live_search(db, query, actor)
+        slip = None if key is None else text(key, "idempotency key", 96)
+        scope = digest(object_value(query, "query"))
+        if slip is not None:
+            # A reissue only reads: it must not queue behind writers or create a slip.
+            with self.store.transaction() as db:
+                saved = feedback.receipt(db, actor.name, slip)
+            if saved is not None:
+                if saved["fingerprint"] != scope:
+                    raise Conflict("Survey slip number belongs to a different scope")
+                with self.store.transaction() as db:
+                    result = live_search(db, query, actor)
+                result["impression_id"] = saved["impression"]
+                return result
+        with self.store.transaction(write=True) as db:
+            return feedback.observed_search(
+                db, actor, slip, scope, lambda: live_search(db, query, actor))
 
     def preview(self, actor, payload):
         actor.require("preview")

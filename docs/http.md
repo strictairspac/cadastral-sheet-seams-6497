@@ -7,7 +7,7 @@
 |---|---|---|
 | GET | /healthz | 运行时版本、SQLite 日志模式和当前发布 |
 | GET | /v1/profile | 项目场景、查询样例和操作名称 |
-| POST | /v1/search | query 对象和可选 observe 布尔值，记录曝光后返回 impression_id |
+| POST | /v1/search | query 对象和可选 observe 布尔值，记录曝光后返回 impression_id；带 Idempotency-Key 时作为该队调查单号 |
 | POST | /v1/feedback | impression_id、item_id、event |
 | GET | /v1/deltas | after、ceiling、limit，游标页只含变更元数据 |
 | GET | /v1/releases | 版本、策略摘要和草稿状态 |
@@ -36,5 +36,16 @@
 回滚使用目标历史版本的成员范围，在里面使用现行记录和现行策略。已撤回的数据继续保持撤回。
 
 可观察查询把命中结果挂到当时的 generation。回执只接受实际曝光的条目及同一身份，重复事件计一次。
+
+## 调查单补领
+
+可观察查询带 Idempotency-Key 时，该键就是本队自己的调查单号，回执按（队、单号）留存。
+同队用同一个号、同样的申请范围重试，不新增调查单，直接沿用第一次的回执号；结果按补领时生效的
+发布重新计算，交付的图跟随当前版次，但首次查图的账（原 generation 的调查单与空查比例）不变。
+另队碰巧用了同一个号，或本队换新单号查询，各自算一次新调查。同队同号但申请范围不同判为冲突。
+不带键的可观察查询无法补领，每次都是新调查。
+
+检索结果带 `requested_square_metres`，每个命中带 `covered_square_metres` 与
+`uncovered_square_metres`，据以核对交付图名及该图覆盖的申请面积。
 
 如果导入草稿或回滚后的在线成员范围与输入不一致，业务操作返回版本冲突。发布员明确发布后，业务操作才会继续。
