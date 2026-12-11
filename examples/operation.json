@@ -1,0 +1,12 @@
+{
+  "command": "correct_seam",
+  "expected_generation": 1,
+  "payload": {
+    "sheet": "CS-12",
+    "edition": 3,
+    "notice": "MAP-1203",
+    "side": "E",
+    "peer": "CS-13",
+    "peer_edition": 4
+  }
+}
